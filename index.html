@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscador de Pokémon (Neumorphic Dinámico)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            text-align: center;
+            padding: 30px;
+            background-color: #242424; 
+            color: #E0E0E0; 
+        }
+        
+
+        h1 {
+            color: black;
+            font-size: 3em;
+            font-weight: 700;
+            text-shadow: 0 0 5px rgba(76, 175, 80, 0.5); 
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+
+        }
+
+
+        input[type="text"] {
+            padding: 14px 20px;
+            margin: 10px;
+            border-radius: 12px;
+            font-size: 16px;
+            background-color: #242424;
+            color: #E0E0E0;
+            border: none;
+            outline: none;
+
+            box-shadow: inset 5px 5px 10px #1a1a1a, inset -5px -5px 10px #2e2e2e;
+            width: 250px;
+            transition: box-shadow 0.3s;
+        }
+        input[type="text"]:focus {
+            box-shadow: inset 2px 2px 5px #1a1a1a, inset -2px -2px 5px #2e2e2e;
+        }
+
+        button {
+            padding: 14px 25px;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            background-color: #4CAF50; 
+            color: white;
+            border: none;
+            outline: none;
+            box-shadow: 5px 5px 10px #1a1a1a, -5px -5px 10px #2e2e2e;
+            transition: all 0.2s;
+        }
+        button:hover {
+            background-color: #5cb860;
+            box-shadow: 2px 2px 5px #1a1a1a, -2px -2px 5px #2e2e2e;
+        }
+        button:active {
+            box-shadow: inset 3px 3px 5px #1a1a1a, inset -3px -3px 5px #2e2e2e; 
+        }
+
+        #container-pokemon {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: stretch; 
+            margin-top: 50px;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+            background-color: #242424; 
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 10px 10px 20px #1a1a1a, -10px -10px 20px #2e2e2e;
+        }
+ 
+        #left-panel, #center-panel, #right-panel {
+            padding: 25px;
+            border-radius: 15px;
+            margin: 15px;
+            flex-grow: 1; 
+            min-width: 250px;
+            background-color: #242424;
+            box-shadow: 5px 5px 10px #1a1a1a, -5px -5px 10px #2e2e2e;
+            transition: background 0.7s ease, box-shadow 0.7s ease;
+        }
+        
+        #left-panel {
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+
+        h3, h4 {
+            color: #4CAF50;
+            font-weight: 400;
+            margin-top: 0;
+            border-bottom: 1px solid rgba(76, 175, 80, 0.3);
+            padding-bottom: 5px;
+            width: 100%;
+        }
+
+
+        #left-panel h1, #left-panel h3, #left-panel p {
+            color: #242424; /* Color oscuro por defecto */
+            text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.5);
+            margin: 5px 0;
+            font-weight: 400;
+        }
+
+        #left-panel.dark-text h1, #left-panel.dark-text h3, #left-panel.dark-text p {
+            color: white !important;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        #nombre {
+            font-size: 2.8em;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+        #numero {
+            font-size: 1.5em;
+            color: #FFC107; 
+            margin-top: 10px;
+            margin-bottom: 20px;
+        }
+        #altura, #peso {
+            font-size: 1.1em;
+            font-weight: 300;
+        }
+
+        #img {
+            width: 180px;
+            height: 180px;
+            background-color: #E0E0E0; 
+            border-radius: 50%; 
+            border: 4px solid #4CAF50; 
+            margin: 25px auto;
+            object-fit: contain;
+            box-shadow: 8px 8px 15px #1a1a1a, -8px -8px 15px #2e2e2e;
+            transition: transform 0.5s;
+        }
+
+
+        .color-normal { --type-color: #A8A77A; }
+        .color-fire { --type-color: #EE8130; }
+        .color-water { --type-color: #6390F0; }
+        .color-electric { --type-color: #F7D02C; }
+        .color-grass { --type-color: #7AC74C; }
+        .color-ice { --type-color: #96D9D6; }
+        .color-fighting { --type-color: #C22E28; }
+        .color-poison { --type-color: #A33EA1; }
+        .color-ground { --type-color: #E2BF65; }
+        .color-flying { --type-color: #A98FF3; }
+        .color-psychic { --type-color: #F95587; }
+        .color-bug { --type-color: #A6B91A; }
+        .color-rock { --type-color: #B6A136; }
+        .color-ghost { --type-color: #735797; }
+        .color-dragon { --type-color: #6F35FC; }
+        .color-steel { --type-color: #B7B7CE; }
+        .color-fairy { --type-color: #D685AD; }
+        .color-dark { --type-color: #705746; }
+
+        .type-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            margin: 7px 7px 7px 0;
+            border-radius: 8px;
+            font-size: 0.85em;
+            font-weight: 700;
+            text-shadow: none;
+            box-shadow: 2px 2px 5px #1a1a1a, -2px -2px 5px #2e2e2e; 
+            text-transform: uppercase;
+            background-color: var(--type-color);
+            color: black; 
+        }
+        
+
+        .type-badge.fire, .type-badge.water, .type-badge.grass, .type-badge.fighting, 
+        .type-badge.poison, .type-badge.flying, .type-badge.psychic, .type-badge.bug, 
+        .type-badge.ghost, .type-badge.dragon, .type-badge.dark {
+            color: white;
+        }
+
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 0.95em;
+        }
+        .stat-row p {
+            width: 180px; 
+            margin: 0;
+            font-weight: 300;
+        }
+        .stat-bar-container {
+            flex-grow: 1;
+            height: 14px; 
+            background-color: #242424;
+            border-radius: 7px;
+            overflow: hidden;
+            margin-left: 15px;
+            box-shadow: inset 3px 3px 6px #1a1a1a, inset -3px -3px 6px #2e2e2e;
+        }
+        .stat-bar {
+            height: 100%;
+            background-color: #FFC107; 
+            transition: width 1.5s ease-out; 
+        }
+
+
+        #container-pokemon {
+            display: none;
+        }
+
+        @media (max-width: 900px) {
+            #left-panel, #center-panel, #right-panel {
+                min-width: 90%;
+            }
+        }
+
+        #video-background-local {
+            position: fixed;
+            right: 0;
+            bottom: 0;
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            z-index: -999;
+            object-fit: cover;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Escoge tu Pokemon</h1>
+
+      <video autoplay loop muted playsinline id="video-background-local">
+        <source src="pokemon-playing-in-the-water-moewalls-com.mp4" type="video/mp4">
+    </video>
+
+    <input id="pok" type="text" placeholder="Escriba el nombre o número de Pokémon">
+    <button onclick="traer()">Buscar</button>
+
+    <hr style="border-color: rgba(76, 175, 80, 0.3); width: 60%; margin: 30px auto;">
+
+    <div id="container-pokemon">
+        <div id="left-panel">
+            <h1 id="nombre"></h1>
+            <img id="img" alt="Imagen del Pokémon">
+            <h3 id="numero"></h3>
+            <p id="altura"></p>
+            <p id="peso"></p>
+        </div>
+        
+        <div id="center-panel">
+            <h4>Tipo del Pokémon</h4>
+            <div id="tipo-container"></div>
+
+            <h4>Debilidades del Pokémon (Basado en el tipo principal)</h4>
+            <div id="debilidades-container"></div>
+        </div>
+
+        <div id="right-panel">
+            <h4>Estadísticas Base</h4>
+            <div id="stats-container"></div>
+        </div>
+    </div>
+    
+    <script>
+
+        const TYPE_COLORS = {
+            'normal': '#A8A77A', 'fire': '#EE8130', 'water': '#6390F0', 'electric': '#F7D02C', 
+            'grass': '#7AC74C', 'ice': '#96D9D6', 'fighting': '#C22E28', 'poison': '#A33EA1', 
+            'ground': '#E2BF65', 'flying': '#A98FF3', 'psychic': '#F95587', 'bug': '#A6B91A', 
+            'rock': '#B6A136', 'ghost': '#735797', 'dragon': '#6F35FC', 'steel': '#B7B7CE', 
+            'fairy': '#D685AD', 'dark': '#705746'
+        };
+
+
+        const isDarkType = (type) => {
+            return ['fire', 'water', 'grass', 'fighting', 'poison', 'flying', 'psychic', 'bug', 'ghost', 'dragon', 'dark'].includes(type);
+        };
+
+
+        async function traer(){
+            let inputElement = document.getElementById("pok");
+            let pokemon = inputElement.value.toLowerCase().trim();
+            const container = document.getElementById("container-pokemon");
+            const leftPanel = document.getElementById("left-panel"); 
+            
+            if (!pokemon) {
+                alert("Por favor, escriba el nombre o número de un Pokémon.");
+                container.style.display = 'none';
+                return;
+            }
+
+            try {
+
+                leftPanel.style.background = '#242424'; 
+                leftPanel.classList.remove('dark-text');
+                
+
+                let pokemonRes = await axios.get(`https://pokeapi.co/api/v2/pokemon/${pokemon}`);
+                let data = pokemonRes.data;
+
+                container.style.display = 'flex';
+
+
+                document.getElementById("nombre").textContent = data.name;
+                document.getElementById("numero").textContent = `#${data.id}`;
+                document.getElementById("img").src = data.sprites.other["official-artwork"]["front_default"];
+                document.getElementById("altura").textContent = `Altura: ${data.height / 10} m`;
+                document.getElementById("peso").textContent = `Peso: ${data.weight / 10} kg`;
+
+                let tipos = data.types.map(typeObj => typeObj.type.name);
+                let tiposHTML = '';
+                
+
+                let color1 = TYPE_COLORS[tipos[0]];
+                let color2 = tipos.length > 1 ? TYPE_COLORS[tipos[1]] : null;
+
+
+                if (color2) {
+                    leftPanel.style.background = `linear-gradient(135deg, ${color1} 0%, ${color2} 100%)`;
+                } else {
+                    leftPanel.style.background = color1;
+                }
+
+       
+                if (isDarkType(tipos[0])) {
+                    leftPanel.classList.add('dark-text');
+                }
+
+                tipos.forEach(type => {
+                    tiposHTML += `<span class="type-badge ${type}" style="background-color: ${TYPE_COLORS[type]}; color: ${isDarkType(type) ? 'white' : 'black'};">${type.toUpperCase()}</span>`;
+                });
+                document.getElementById("tipo-container").innerHTML = tiposHTML;
+
+
+                let primaryTypeURL = data.types[0].type.url;
+                let typeRes = await axios.get(primaryTypeURL);
+                let debilidadesHTML = '';
+                let debilidades = typeRes.data.damage_relations.double_damage_from;
+                
+                if (debilidades.length === 0) {
+                    debilidadesHTML = '<span class="type-badge normal" style="background-color: #333333; color: #E0E0E0; box-shadow: inset 2px 2px 5px #1a1a1a, inset -2px -2px 5px #2e2e2e;">NINGUNA (x2)</span>';
+                } else {
+                    debilidades.forEach(weakness => {
+                        debilidadesHTML += `<span class="type-badge ${weakness.name}" style="background-color: ${TYPE_COLORS[weakness.name]}; color: ${isDarkType(weakness.name) ? 'white' : 'black'};">${weakness.name.toUpperCase()}</span>`;
+                    });
+                }
+                document.getElementById("debilidades-container").innerHTML = debilidadesHTML;
+
+
+                let statsHTML = '';
+                const MAX_STAT_BAR = 255; 
+                
+                data.stats.forEach(stat => {
+                    let statName = stat.stat.name.replace('-', ' ');
+                    let baseStat = stat.base_stat;
+                    let percentage = (baseStat / MAX_STAT_BAR) * 100;
+                    
+                    statsHTML += `
+                        <div class="stat-row">
+                            <p>${statName.charAt(0).toUpperCase() + statName.slice(1)}: ${baseStat}</p>
+                            <div class="stat-bar-container">
+                                <div class="stat-bar" style="width: ${percentage}%;"></div>
+                            </div>
+                        </div>
+                    `;
+                });
+                document.getElementById("stats-container").innerHTML = statsHTML;
+                
+            } catch (error) {
+                console.error("Error al buscar el Pokémon:", error);
+                alert(`Error al buscar el Pokémon '${pokemon}'. Asegúrate de que el nombre o número es correcto.`);
+                container.style.display = 'none';
+                leftPanel.style.background = '#242424'; 
+                leftPanel.classList.remove('dark-text');
+            }
+        }
+    </script>
+</body>
+</html>
